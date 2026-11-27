@@ -1,49 +1,44 @@
-# fps-state-design-pattern-unity
-Wave-survival FPS built in Unity 6 (C#) using the State Design Pattern for Player, Weapon, Enemy AI and Game flow.
 # FPS – State Design Pattern (Unity 6)
 
-A wave-survival first-person shooter built in Unity 6 (C#) to show how the
-State Design Pattern replaces messy bool flags and long if/else blocks.
-Every behaviour lives in its own small state class.
+## Run
+1. Unity Hub -> Add -> select this folder (Unity 6, 6000.x). Let it import.
+2. On first open the scene `Assets/Scenes/Main.unity` is built automatically (or menu **FPS -> Build Scene In Hierarchy**). Open it and press **Play**.
+   Every object is a REAL object in the Hierarchy - select it, move it in the Scene view, change values in the Inspector.
+3. Works with the new Input System or the legacy Input Manager (see `GameInput.cs`).
 
-Course: Basics of Game Development, VIT Pune.
-
-## Demo
-Gameplay video: <YouTube link>
-
-## Gameplay
-Survive five waves of enemies. Enemies patrol, notice you, chase and attack.
-Clear all five waves to win; if your health reaches zero, you lose.
-Includes ammo and health pickups, HUD, menu, pause and win/lose screens.
-
-## State Pattern map
-
-| Machine (owner) | States |
-|---|---|
-| PlayerController | Idle, Walk, Sprint, Crouch, Air, Dead |
-| Weapon | Idle, Firing, Reloading |
-| Enemy AI | Patrol, Chase, Attack, Hurt, Dead |
-| GameManager (flow) | Menu, Intermission, Playing, Paused, GameOver, Victory |
-
-`Core/StateMachine.cs` holds the generic `IState<T>` (Enter/Tick/Exit) and
-`StateMachine<T>`. Each state owns its behaviour and its transitions.
-A live HUD shows the current Game, Player and Weapon states.
+## Hierarchy (editable objects)
+```
+Sun                         Directional Light
+Arena
+  Floor
+  Walls  (WallN, WallS, WallE, WallW)
+  Crates (Crate0 ... Crate15)
+Player                      CharacterController, Health, PlayerController
+  Main Camera               Camera, AudioListener, Weapon
+    WeaponModel             Body, Barrel, Grip, Mag, Muzzle (Light = muzzle flash)
+GameManager                 GameManager (waves, prefabs), HUD
+```
+Prefabs (`Assets/Prefabs`): `Enemy`, `AmmoPickup`, `HealthPickup` - edit the prefab to change every spawned copy.
+Materials (`Assets/Materials`): Floor, Wall, Crate, GunDark ... - change colours here.
+Tip: select `GameManager` or an `Enemy` prefab to see spawn / sight / attack ranges drawn as Gizmos.
+If you edit Main.unity and want a fresh one: **FPS -> Build Scene In Hierarchy** (overwrites Main.unity).
 
 ## Controls
-WASD move | Mouse look | Left click fire | Shift sprint | Ctrl/C crouch |
-Space jump | R reload | Esc/P pause | Enter start/restart
+WASD move | Mouse look | LMB fire (auto) | Shift sprint | Ctrl/C crouch | Space jump | R reload | Esc/P pause | Enter start/restart
 
-## How to run
-1. Install Unity Hub and Unity 6 (6000.x).
-2. Unity Hub, Add, Add project from disk, select this folder.
-3. Open `Assets/Scenes/Main.unity` (or menu FPS, Build Scene In Hierarchy).
-4. Press Play.
+## State Pattern map
+`Core/StateMachine.cs` - `IState<T>` (Enter/Tick/Exit) + `StateMachine<T>` (Current, Previous, ChangeState).
 
-## Tech
-Unity 6, C#, State Design Pattern, finite state machines, enemy AI.
+| Machine (owner)    | States                                                  | File |
+|--------------------|---------------------------------------------------------|------|
+| PlayerController   | Idle, Walk, Sprint, Crouch, Air, Dead                   | Player/PlayerStates.cs |
+| Weapon             | Idle, Firing, Reloading                                 | Weapons/WeaponStates.cs |
+| Enemy (AI)         | Patrol, Chase, Attack, Hurt, Dead                       | Enemy/EnemyStates.cs |
+| GameManager (flow) | Menu, Intermission, Playing, Paused, GameOver, Victory  | Game/GameStates.cs |
 
-## Documentation
-Full report: `docs/` folder.
+Each state owns its behaviour AND its transitions; owners expose shared helpers (`Locomote`, `MoveTo`).
+Paused returns via `Machine.Previous`. Enemy colour = state (green patrol, orange chase, red attack, white hurt, grey dead).
+The top-right HUD shows live Game/Player/Weapon state names.
 
-## Author
-Saniya Nitin Gorule – github.com/saniyagorule2309
+## Add a new state
+Create a class implementing `IState<Owner>`, add a `public readonly` instance on the owner, call `Machine.ChangeState(...)`.
